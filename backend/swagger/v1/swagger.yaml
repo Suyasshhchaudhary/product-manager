@@ -1,0 +1,361 @@
+---
+openapi: 3.0.1
+info:
+  title: Product Manager API
+  version: v1
+  description: 'CRUD API for products. Sign up or log in via /api/v1/auth to get a
+    JWT, then send it as `Authorization: Bearer <token>`. All errors share the `Error`
+    envelope.'
+paths:
+  "/api/v1/auth/signup":
+    post:
+      summary: Creates an account and returns a JWT
+      tags:
+      - Auth
+      parameters: []
+      responses:
+        '201':
+          description: account created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AuthResponse"
+        '422':
+          description: validation failed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/SignupInput"
+  "/api/v1/auth/login":
+    post:
+      summary: Signs in and returns a JWT
+      tags:
+      - Auth
+      parameters: []
+      responses:
+        '200':
+          description: signed in
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/AuthResponse"
+        '401':
+          description: invalid credentials
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/LoginInput"
+  "/api/v1/auth/me":
+    get:
+      summary: Returns the signed-in user
+      tags:
+      - Auth
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: current user
+        '401':
+          description: not signed in
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/v1/auth/logout":
+    delete:
+      summary: Revokes all of the user's tokens
+      tags:
+      - Auth
+      security:
+      - bearer_auth: []
+      responses:
+        '204':
+          description: signed out
+  "/api/v1/products":
+    get:
+      summary: Lists all products
+      tags:
+      - Products
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: products found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/Product"
+        '401':
+          description: missing or invalid token
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+    post:
+      summary: Creates a product
+      tags:
+      - Products
+      security:
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: product created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Product"
+        '422':
+          description: validation failed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '400':
+          description: empty payload
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ProductInput"
+  "/api/v1/products/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: Product ID
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Retrieves a product
+      tags:
+      - Products
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: product found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Product"
+        '404':
+          description: product not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+    put:
+      summary: Updates a product
+      tags:
+      - Products
+      security:
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '200':
+          description: product updated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Product"
+        '422':
+          description: validation failed
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: product not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ProductInput"
+    delete:
+      summary: Deletes a product
+      tags:
+      - Products
+      security:
+      - bearer_auth: []
+      responses:
+        '204':
+          description: product deleted
+        '404':
+          description: product not found
+servers:
+- url: http://localhost:3000
+  description: Local development
+components:
+  securitySchemes:
+    bearer_auth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        email:
+          type: string
+          example: demo@example.com
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          "$ref": "#/components/schemas/User"
+        token:
+          type: string
+          description: 'JWT; send as `Authorization: Bearer <token>`'
+      required:
+      - user
+      - token
+    SignupInput:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            email:
+              type: string
+              example: demo@example.com
+            password:
+              type: string
+              example: password123
+            password_confirmation:
+              type: string
+              example: password123
+          required:
+          - email
+          - password
+      required:
+      - user
+    LoginInput:
+      type: object
+      properties:
+        user:
+          type: object
+          properties:
+            email:
+              type: string
+              example: demo@example.com
+            password:
+              type: string
+              example: password123
+          required:
+          - email
+          - password
+      required:
+      - user
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Mechanical Keyboard
+        description:
+          type: string
+          nullable: true
+          example: Tenkeyless, hot-swappable
+        price:
+          type: string
+          description: Decimal serialized as string
+          example: '89.99'
+        quantity:
+          type: integer
+          example: 25
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - price
+      - quantity
+      - created_at
+      - updated_at
+    ProductInput:
+      type: object
+      properties:
+        product:
+          type: object
+          properties:
+            name:
+              type: string
+              example: Mechanical Keyboard
+            description:
+              type: string
+              example: Tenkeyless, hot-swappable
+            price:
+              type: number
+              example: 89.99
+            quantity:
+              type: integer
+              example: 25
+      required:
+      - product
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            status:
+              type: integer
+              example: 422
+            code:
+              type: string
+              example: validation_failed
+            message:
+              type: string
+              example: Validation failed
+            details:
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  type: string
+              example:
+                name:
+                - Name can't be blank
+          required:
+          - status
+          - code
+          - message
+      required:
+      - error

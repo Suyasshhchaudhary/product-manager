@@ -1,0 +1,23 @@
+# --- Backend (Rails) ---
+backend/.bundle
+backend/vendor/bundle
+backend/log/*
+backend/tmp/*
+backend/storage/*
+!backend/log/.keep
+!backend/tmp/.keep
+!backend/storage/.keep
+backend/config/master.key
+backend/.env*
+
+# --- Frontend (Vite/React) ---
+frontend/node_modules
+frontend/dist
+frontend/.env
+frontend/.env.*.local
+!frontend/.env.example
+
+# --- CI reports ---
+reports/
+
+.DS_Store
