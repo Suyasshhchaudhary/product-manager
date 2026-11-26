@@ -449,3 +449,4 @@ Pipeline options: 30-minute timeout, keeps last 20 builds, no concurrent builds.
 | Tests see unexpected records | Reset the test DB: `RAILS_ENV=test bin/rails db:schema:load`. |
 | Jenkins "swagger.yaml is stale" | Run `bundle exec rake rswag:specs:swaggerize` and commit the result. |
 # product-manager
+# product-manager
