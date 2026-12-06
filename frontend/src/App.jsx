@@ -1,5 +1,6 @@
 import { API_URL } from './api/client'
 import AuthForm from './components/AuthForm'
+import ErrorBoundary from './components/ErrorBoundary'
 import ProductsPage from './components/ProductsPage'
 import { useAuth } from './state/useAuth'
 
@@ -22,11 +23,15 @@ export default function App() {
       </nav>
 
       <main className="container py-4">
-        {status === 'checking' && (
-          <div className="text-center py-5"><span className="spinner-border" role="status" aria-label="Loading" /></div>
-        )}
-        {status === 'signedOut' && <AuthForm onLogin={login} onSignup={signup} sessionExpired={sessionExpired} />}
-        {status === 'signedIn' && <ProductsPage />}
+        {/* Page-level boundary: a render crash here keeps the navbar (and Log out) usable.
+            resetKeys clears the error when the user signs in or out. */}
+        <ErrorBoundary resetKeys={[status, user?.id]}>
+          {status === 'checking' && (
+            <div className="text-center py-5"><span className="spinner-border" role="status" aria-label="Loading" /></div>
+          )}
+          {status === 'signedOut' && <AuthForm onLogin={login} onSignup={signup} sessionExpired={sessionExpired} />}
+          {status === 'signedIn' && <ProductsPage />}
+        </ErrorBoundary>
       </main>
     </>
   )
