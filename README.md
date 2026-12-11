@@ -404,7 +404,93 @@ post: publish JUnit reports, clean workspace
 
 Pipeline options: 30-minute timeout, keeps last 20 builds, no concurrent builds.
 
-### Setting it up
+### Running Jenkins and smee locally
+
+Jenkins runs on your Mac at <http://localhost:8080>. GitHub can't reach `localhost`, so
+**smee.io** relays its webhooks:
+
+```
+GitHub push / PR event
+   → https://smee.io/<channel>                       (public relay)
+   → smee-client on your Mac                         (launchd agent local.smee-jenkins)
+   → http://localhost:8080/github-webhook/?src=smee  (Jenkins GitHub plugin)
+   → multibranch job "product-manager-ci" builds main / PR-<n>
+```
+
+Both are background services, and both start automatically when you log in.
+
+#### Start / stop / check Jenkins
+
+```bash
+brew services start jenkins-lts     # start now and at every login
+brew services stop jenkins-lts      # stop
+brew services restart jenkins-lts   # restart (e.g. after installing plugins)
+brew services list | grep jenkins   # status: "started" = running
+
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/login   # 200 = up
+```
+
+- UI: <http://localhost:8080>. It takes about 20 to 30 seconds after starting.
+- Login: user `admin`, password in `~/.jenkins/secrets/admin-login.txt`.
+- Data, jobs and build logs: `~/.jenkins` (`JENKINS_HOME`).
+
+#### Start / stop / check the smee relay
+
+The relay is a launchd agent defined in `~/Library/LaunchAgents/local.smee-jenkins.plist`.
+
+```bash
+# start (and auto-start at login)
+launchctl load -w ~/Library/LaunchAgents/local.smee-jenkins.plist
+
+# stop
+launchctl unload ~/Library/LaunchAgents/local.smee-jenkins.plist
+
+# restart (e.g. after editing the plist)
+launchctl unload ~/Library/LaunchAgents/local.smee-jenkins.plist
+launchctl load -w ~/Library/LaunchAgents/local.smee-jenkins.plist
+
+# status: a PID in the first column = running
+launchctl list | grep smee-jenkins
+
+# live log: "Connected" and "POST http://localhost:8080/github-webhook/?src=smee - 200"
+tail -f ~/Library/Logs/smee-jenkins.log
+```
+
+Open the channel URL (in `~/.jenkins/secrets/admin-login.txt`) in a browser to see every
+event GitHub delivered. It's handy for checking whether GitHub sent a webhook at all.
+
+Without the launchd agent, run the relay in a terminal instead:
+
+```bash
+npm install -g smee-client
+smee --url https://smee.io/<channel> --target 'http://localhost:8080/github-webhook/?src=smee'
+```
+
+> Keep `?src=smee` in the target. smee-client strips a trailing `/`, Jenkins then answers
+> `/github-webhook` with a 302 redirect, and the redirected request fails with **405**, so
+> no build starts. The query string keeps the trailing slash.
+
+#### Check that the whole chain works
+
+1. Jenkins is up: `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/login` returns `200`.
+2. The relay is connected: `tail ~/Library/Logs/smee-jenkins.log` shows `Connected`.
+3. Push a commit to a branch with an open PR, or to `main`.
+4. Within about 30 seconds the log shows `POST …/github-webhook/?src=smee - 200`, and a
+   build appears under **product-manager-ci → Pull Requests → PR-&lt;n&gt;**, or under
+   **Branches → main**.
+5. If nothing arrives, click **Scan Repository Now** on `product-manager-ci`. Jenkins
+   also rescans every hour, so a missed webhook is picked up within an hour.
+
+#### Start everything (app + CI) after a reboot
+
+```bash
+brew services start jenkins-lts                                       # Jenkins (if not already started)
+launchctl load -w ~/Library/LaunchAgents/local.smee-jenkins.plist     # smee relay (if not already loaded)
+cd backend  && bin/rails server                                       # terminal 1: API  → :3000
+cd frontend && npm run dev                                            # terminal 2: React → :5173
+```
+
+### Setting it up from scratch
 
 1. Push this project to a Git repository (GitHub, GitLab, Bitbucket, …).
 2. Make sure the Jenkins agent has **Ruby** (matching `backend/.ruby-version`), **Node.js 20+**, **sqlite3** and **git** on its `PATH`.
